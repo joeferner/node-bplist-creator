@@ -90,16 +90,16 @@ describe('bplist-creator', function () {
       {UID: 255},
       {UID: 256},
       {UID: 65536},
-      {UID: 4294967296n}
+      {UID: 0xffffffff}
     ]);
 
     assert.notStrictEqual(buf.indexOf(Buffer.from([0x80, 0xff])), -1, 'expected 255 to be written as a 1-byte UID');
     assert.notStrictEqual(buf.indexOf(Buffer.from([0x81, 0x01, 0x00])), -1, 'expected 256 to be written as a 2-byte UID');
     assert.notStrictEqual(buf.indexOf(Buffer.from([0x83, 0x00, 0x01, 0x00, 0x00])), -1, 'expected 65536 to be written as a 4-byte UID');
     assert.notStrictEqual(
-      buf.indexOf(Buffer.from([0x87, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00])),
+      buf.indexOf(Buffer.from([0x83, 0xff, 0xff, 0xff, 0xff])),
       -1,
-      'expected 4294967296 to be written as an 8-byte UID'
+      'expected UINT32_MAX to be written as a 4-byte UID'
     );
   });
 
@@ -118,13 +118,17 @@ describe('bplist-creator', function () {
 
   it('throws on invalid UID values', function () {
     for (const value of [
+      {UID: 0x100000000},
+      {'CF$UID': 0x100000000n},
+      {'CF$UID': 0x100000001n},
+      {'CF$UID': (1n << 64n) - 1n},
       {UID: Number.MAX_SAFE_INTEGER + 2},
       {UID: -1},
       {UID: 1.5},
       {'CF$UID': -1n},
       {'CF$UID': 2n ** 64n}
     ]) {
-      assert.throws(() => bplistCreator([value]), /UID out of range/);
+      assert.throws(() => bplistCreator([value]), { name: 'RangeError', message: /UID out of range/ });
     }
   });
 
