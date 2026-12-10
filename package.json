@@ -50,8 +50,8 @@
     "@types/stream-buffers": "3.0.x",
     "bplist-parser": "0.8.x",
     "esbuild": "0.28.x",
-    "eslint": "10.15.x",
-    "globals": "17.14.x",
+    "eslint": "10.16.x",
+    "globals": "17.15.x",
     "typescript": "6.0.x",
     "typescript-eslint": "8.75.x",
     "vitest": "5.1.x"
