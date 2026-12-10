@@ -408,13 +408,13 @@ function getUidValue(value: Record<any, any>): number | bigint | undefined {
     }
     const uid = value[key];
     if (typeof uid === 'bigint') {
-      if (uid < 0n) {
+      if (uid < 0n || uid > 0xffffffffn) {
         throw new RangeError('UID out of range: ' + uid);
       }
       return uid;
     }
     if (typeof uid === 'number') {
-      if (!Number.isSafeInteger(uid) || uid < 0) {
+      if (!Number.isSafeInteger(uid) || uid < 0 || uid > 0xffffffff) {
         throw new RangeError('UID out of range: ' + uid);
       }
       return uid;
@@ -593,9 +593,6 @@ function computeUIDSizeInBytes(value: bigint): number {
   }
   if (value <= 0xffffffffn) {
     return 4;
-  }
-  if (value <= 0xffffffffffffffffn) {
-    return 8;
   }
   throw new Error('UID out of range: ' + value);
 }
