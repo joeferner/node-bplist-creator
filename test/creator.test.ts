@@ -175,6 +175,27 @@ describe('bplist-creator', function () {
     assert.ok(Object.is(parsed[0], -0));
   });
 
+  it('writes a Map as a dictionary', function () {
+    const map = new Map<string, any>([['a', 1], ['b', new Map([['c', 'd']])], ['skipped', null]]);
+    assert.deepStrictEqual(bplistParser.parseBuffer(bplistCreator(map))[0], {a: 1, b: {c: 'd'}});
+    assert.deepStrictEqual(bplistParser.parseBuffer(bplistCreator({m: map}))[0], {m: {a: 1, b: {c: 'd'}}});
+  });
+
+  it('throws for Map keys that are not strings', function () {
+    assert.throws(() => bplistCreator(new Map<any, any>([[1, 'x']])), TypeError);
+    assert.throws(() => bplistCreator({m: new Map<any, any>([[{}, 'x']])}), TypeError);
+  });
+
+  it('writes a Set as an array', function () {
+    const set = new Set<any>(['a', 1, new Set([true])]);
+    assert.deepStrictEqual(bplistParser.parseBuffer(bplistCreator(set))[0], ['a', 1, [true]]);
+    assert.deepStrictEqual(bplistParser.parseBuffer(bplistCreator({s: set}))[0], {s: ['a', 1, [true]]});
+  });
+
+  it('throws for null Set items, as for arrays', function () {
+    assert.throws(() => bplistCreator(new Set([null])), TypeError);
+  });
+
   it('top-level one-item array', function () {
     const buf = bplistCreator(['only-item']);
     const dicts = bplistParser.parseBuffer(buf);

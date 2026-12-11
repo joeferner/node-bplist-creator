@@ -39,6 +39,13 @@ Binary plists have no null type. Object keys whose value is `null` or
 `undefined` are left out of the output, as `JSON.stringify` does. A `null` or
 `undefined` array item or top-level value throws a `TypeError`.
 
+## Map and Set
+
+A `Map` is written as a dictionary and a `Set` as an array. Map keys must be
+strings; any other key throws a `TypeError`. Entries whose value is `null` or
+`undefined` are left out, as they are for objects. The parser reads them back
+as a plain object and an array.
+
 ## Real/Double/Float handling
 
 Javascript don't have different types for `1` and `1.0`. This package
