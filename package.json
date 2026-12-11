@@ -48,7 +48,7 @@
     "@eslint/js": "10.0.x",
     "@types/node": "26.6.x",
     "@types/stream-buffers": "3.0.x",
-    "bplist-parser": "0.8.x",
+    "bplist-parser": "0.9.x",
     "esbuild": "0.28.x",
     "eslint": "10.16.x",
     "globals": "17.15.x",
