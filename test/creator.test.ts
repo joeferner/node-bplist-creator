@@ -149,6 +149,32 @@ describe('bplist-creator', function () {
     assert.strictEqual((dicts[0] as Date[])[0].toISOString(), '0001-01-01T00:00:00.000Z');
   });
 
+  it('writes a reused bplistOverride entry without shifting later objects', function () {
+    const real = {bplistOverride: true, type: 'double', value: 1.5};
+    const [parsed] = bplistParser.parseBuffer(bplistCreator([real, real, 'z']));
+    assert.deepStrictEqual(parsed, [1.5, 1.5, 'z']);
+    // and the same override object can be reused in a later call
+    assert.deepStrictEqual(bplistParser.parseBuffer(bplistCreator([real, 'y']))[0], [1.5, 'y']);
+  });
+
+  it('rejects integers that do not fit a signed 128-bit integer', function () {
+    // 16-byte integers are signed, so 2^127 would read back as -2^127
+    assert.throws(() => bplistCreator([1n << 127n]), RangeError);
+    assert.throws(() => bplistCreator([-(1n << 127n) - 1n]), RangeError);
+  });
+
+  it('writes 16-byte integers in the signed 128-bit range', function () {
+    const values = [(1n << 127n) - 1n, -(1n << 63n) - 1n, -(1n << 127n)];
+    const buf = bplistCreator(values);
+    const [parsed] = bplistParser.parseBuffer(buf);
+    assert.deepStrictEqual(parsed, values);
+  });
+
+  it('writes negative zero as a real', function () {
+    const [parsed] = bplistParser.parseBuffer(bplistCreator([-0]));
+    assert.ok(Object.is(parsed[0], -0));
+  });
+
   it('top-level one-item array', function () {
     const buf = bplistCreator(['only-item']);
     const dicts = bplistParser.parseBuffer(buf);
