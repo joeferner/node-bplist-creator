@@ -73,9 +73,6 @@ const bplistCreator = function bplistCreator(dicts: PlistJsObj): Buffer {
     const strings: Record<string, number> = {};
     let entryId = 0;
     entries.forEach(function(entry) {
-      if (entry.id) {
-        return;
-      }
       if (entry.type === 'string') {
         if (!entry.bplistOverride && Object.prototype.hasOwnProperty.call(strings, entry.value)) {
           (entry as StringEntry).type = 'stringref';
@@ -216,7 +213,15 @@ const bplistCreator = function bplistCreator(dicts: PlistJsObj): Buffer {
   function writeInteger(value: number | bigint) {
     const integer = toBigInt(value);
 
-    if (integer < 0n) {
+    // 16-byte integers are signed (as 8-byte ones are), so 2^127 and above
+    // cannot be represented.
+    if (integer < -(1n << 127n) || integer >= (1n << 127n)) {
+      throw new RangeError('integer out of range for a binary plist: ' + integer);
+    }
+    if (integer < -(1n << 63n)) {
+      writeByte(0x14);
+      writeBytes(integer, 16, true);
+    } else if (integer < 0n) {
       writeByte(0x13);
       writeBytes(integer, 8, true);
     } else if (integer <= 0xffn) {
@@ -233,7 +238,7 @@ const bplistCreator = function bplistCreator(dicts: PlistJsObj): Buffer {
       writeBytes(integer, 8);
     } else {
       writeByte(0x14);
-      writeBytes(integer, 16);
+      writeBytes(integer, 16, true);
     }
   }
 
@@ -363,7 +368,8 @@ const bplistCreator = function bplistCreator(dicts: PlistJsObj): Buffer {
       // Doubles at or beyond 2^53 are always whole but no longer exact, and
       // may exceed the 64/128-bit integer range, so write them as reals. Pass
       // a BigInt to force a large value to be encoded as an integer.
-      return Number.isSafeInteger(value);
+      // -0 is written as a real so that its sign survives a round trip.
+      return Number.isSafeInteger(value) && !Object.is(value, -0);
     }
     if (typeof value === 'string') {
       return /^-?\d+$/.test(value);
@@ -430,7 +436,9 @@ function toEntries(dicts: any): Entry[] {
   }
 
   if (dicts.bplistOverride) {
-    return [dicts];
+    // Copy: ids are assigned on the entry, and the same override object may
+    // appear several times in one plist or be reused across calls.
+    return [Object.assign({}, dicts, {id: undefined})];
   }
 
   if (dicts instanceof Array) {
