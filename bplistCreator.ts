@@ -443,6 +443,10 @@ function toEntries(dicts: any): Entry[] {
 
   if (dicts instanceof Array) {
     return toEntriesArray(dicts);
+  } else if (util.types.isSet(dicts)) {
+    return toEntriesArray([...(dicts as Set<any>)]);
+  } else if (util.types.isMap(dicts)) {
+    return toEntriesMap(dicts as Map<any, any>);
   } else if (dicts instanceof Buffer) {
     return [
       {
@@ -540,6 +544,25 @@ function toEntriesObject(dict: Record<string, any>): Entry[] {
   if (debug) {
     console.log('toEntriesObject');
   }
+  return toEntriesDict(Object.keys(dict).map(function(key): [string, any] {
+    return [key, dict[key]];
+  }));
+}
+
+function toEntriesMap(map: Map<any, any>): Entry[] {
+  if (debug) {
+    console.log('toEntriesMap');
+  }
+  const pairs = [...map];
+  for (const [key] of pairs) {
+    if (typeof key !== 'string') {
+      throw new TypeError('cannot encode Map key ' + String(key) + ': dictionary keys must be strings');
+    }
+  }
+  return toEntriesDict(pairs);
+}
+
+function toEntriesDict(pairs: [string, any][]): Entry[] {
   let results: Entry[] = [
     {
       type: 'dict',
@@ -550,16 +573,16 @@ function toEntriesObject(dict: Record<string, any>): Entry[] {
   const dictEntry = results[0] as DictEntry;
   // Plists have no null type, so drop keys whose value is null or undefined,
   // the same way JSON.stringify omits undefined properties.
-  const keys = Object.keys(dict).filter(function(key) {
-    return dict[key] !== null && dict[key] !== undefined;
+  const kept = pairs.filter(function([, value]) {
+    return value !== null && value !== undefined;
   });
-  keys.forEach(function(key) {
+  kept.forEach(function([key]) {
     const entryKey = toEntries(key);
     dictEntry.entryKeys.push(entryKey[0]);
     results = results.concat(entryKey[0]);
   });
-  keys.forEach(function(key) {
-    const entryValue = toEntries(dict[key]);
+  kept.forEach(function([, value]) {
+    const entryValue = toEntries(value);
     dictEntry.entryValues.push(entryValue[0]);
     results = results.concat(entryValue);
   });
